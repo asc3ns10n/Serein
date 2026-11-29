@@ -435,7 +435,9 @@ pub struct MessagingUi {
 	/// false checks the account setting; true explicitly enables it.
 	pub discord_activity_sharing_request: Option<bool>,
 	pub share_game_activity: bool,
-	pub own_game: Option<String>,
+	/// The local game's activity: the account panel shows its status line, the Registered Games
+	/// page its name.
+	pub own_game: Option<model::RichActivity>,
 	pub game_activity_status: &'static str,
 	/// Edited on the Registered Games page; the desktop app persists and applies the list.
 	pub registered_games: Vec<model::registered_games::RegisteredGame>,
@@ -2963,11 +2965,11 @@ impl MessagingUi {
 																		.clone()
 																} else if let Some(game) = self
 																	.own_game
-																	.as_deref()
+																	.as_ref()
 																	.filter(|_| {
 																		self.share_game_activity
 																	}) {
-																	game.to_owned()
+																	profiles::status_line(game)
 																} else if state.demo {
 																	language.text("offline-preview")
 																} else if state.gateway_connected {

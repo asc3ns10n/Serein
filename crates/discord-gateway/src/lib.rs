@@ -3222,7 +3222,7 @@ mod tests {
 	                    state.apply(client_core::Envelope { generation, event });
 	                    if presence {
 	                        let activity = &state.presence_for(Id(3)).unwrap().activities[0];
-	                        assert_eq!(activity.summary(), "Playing Genshin Impact");
+	                        assert_eq!((activity.kind, activity.name.as_str()), (0, "Genshin Impact"));
 	                        assert_eq!(state.presence_for(Id(4)).unwrap().status.as_deref(), Some("idle"));
 	                        delivered.lock().unwrap().take().unwrap().send(()).unwrap();
 	                        return Err(Failure::Expired); // Stop the synthetic connection after delivery.

@@ -631,6 +631,7 @@ mod tests {
 	fn local_game_activity_is_bounded_coalesced_and_cleared_at_session_boundaries() {
 		let game = RichActivity {
 			kind: Default::default(),
+			status_display_type: None,
 			name: "osu!".into(),
 			details: Some("Playing a map".into()),
 			state: None,
@@ -1378,6 +1379,7 @@ mod tests {
 	fn activity() -> RichActivity {
 		RichActivity {
 			kind: Default::default(),
+			status_display_type: None,
 			name: "Synthetic game".into(),
 			details: Some("In a match".into()),
 			state: None,

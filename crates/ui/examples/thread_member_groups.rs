@@ -62,6 +62,7 @@ fn main() {
 				activities: if id == 2 {
 					vec![model::RichActivity {
 						kind: 2,
+						status_display_type: None,
 						name: "Spotify".into(),
 						details: Some("Synthetic track".into()),
 						state: Some("Synthetic artist".into()),

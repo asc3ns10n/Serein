@@ -1187,6 +1187,7 @@ mod tests {
 						custom_status: Patch::Null,
 						activities: Patch::Value(vec![model::RichActivity {
 							kind: 0,
+							status_display_type: None,
 							name: "Synthetic game".into(),
 							details: None,
 							state: None,

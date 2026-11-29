@@ -1,6 +1,6 @@
 //! Bounded, activity-only Discord IPC payloads; no authorization or account RPC commands.
 use crate::DecodeError;
-use model::{Id, MAX_ACTIVITY_TIMESTAMP};
+use model::{Id, MAX_ACTIVITY_TIMESTAMP, StatusDisplayType};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -21,6 +21,8 @@ pub struct Activity {
 	pub application_id: Id,
 	#[serde(rename = "type")]
 	pub kind: u8,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub status_display_type: Option<StatusDisplayType>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub details: Option<String>,
 	#[serde(skip_serializing_if = "Option::is_none")]
@@ -71,6 +73,8 @@ fn valid_link(value: &str) -> bool {
 pub struct ActivityFields {
 	#[serde(default, rename = "type")]
 	pub kind: u8,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub status_display_type: Option<StatusDisplayType>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub details: Option<String>,
 	#[serde(skip_serializing_if = "Option::is_none")]
@@ -207,6 +211,7 @@ impl ActivityFields {
 			name,
 			application_id,
 			kind: self.kind,
+			status_display_type: self.status_display_type,
 			details: self.details,
 			state: self.state,
 			timestamps: self.timestamps,
@@ -578,6 +583,7 @@ mod tests {
 				json!({"type":1}),
 				json!({"type":4}),
 				json!({"details":"x".repeat(129)}),
+				json!({"status_display_type":3}),
 				json!({"state":"é".repeat(65)}),
 				json!({"details":"bad\ntext"}),
 				json!({"timestamps":[]}),

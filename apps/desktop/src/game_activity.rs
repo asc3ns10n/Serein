@@ -437,6 +437,7 @@ fn display_activity(activity: &Activity) -> model::RichActivity {
 		.filter(|small| Some(small) != primary.as_ref());
 	model::RichActivity {
 		kind: activity.kind,
+		status_display_type: activity.status_display_type,
 		name: activity.name.trim().to_owned(),
 		details: text(&activity.details),
 		state: text(&activity.state),
@@ -459,6 +460,7 @@ fn display_activity(activity: &Activity) -> model::RichActivity {
 pub fn demo_activity() -> model::RichActivity {
 	model::RichActivity {
 		kind: 0,
+		status_display_type: None,
 		name: "osu!".into(),
 		details: Some("Playing a synthetic beatmap".into()),
 		state: Some("Solo".into()),
@@ -1580,7 +1582,7 @@ mod tests {
 			);
 			let display = report.borrow().as_ref().unwrap().clone().unwrap();
 			assert!(display.valid());
-			assert_eq!(display.summary(), "Playing First game");
+			assert_eq!((display.kind, display.name.as_str()), (0, "First game"));
 			assert_eq!(display.details.as_deref(), Some("Next beatmap"));
 			assert!(display.state.is_none());
 			assert_eq!(

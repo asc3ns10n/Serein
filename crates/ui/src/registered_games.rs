@@ -53,13 +53,13 @@ impl MessagingUi {
 						}
 					});
 				});
-			} else if let Some(own) = self
-				.own_game
-				.as_deref()
-				.filter(|_| self.share_game_activity)
-			{
-				// A game speaking Rich Presence names itself; there is nothing to rename.
-				ui.label(design::semibold(ui, own, 16.0).color(p.text_strong));
+			} else if let Some(own) = self.own_game.as_ref().filter(|_| self.share_game_activity) {
+				// A game speaking Rich Presence names itself; there is nothing to rename. Its
+				// name, not its status line, says which game this is.
+				ui.label(
+					design::semibold(ui, crate::profiles::activity_summary(own), 16.0)
+						.color(p.text_strong),
+				);
 				ui.label(
 					RichText::new(tr("settings-activity-reported-by-game"))
 						.size(13.0)

@@ -442,6 +442,26 @@ mod tests {
 	}
 
 	#[test]
+	fn rpc_activity_display_type_reaches_the_gateway() {
+		let activity = discord_protocol::rpc::decode_command(
+			br#"{"cmd":"SET_ACTIVITY","nonce":"video","args":{"pid":123,"activity":{"type":3,"details":"Synthetic movie","status_display_type":2}}}"#,
+		)
+		.unwrap()
+		.activity
+		.unwrap()
+		.into_activity(Id(42), "mpv".into())
+		.unwrap();
+		let mut pending = Pending::default();
+		pending.update(&Some(activity)).unwrap();
+		let packet = pending.packet(Instant::now()).unwrap();
+		let wire: serde_json::Value = serde_json::from_str(packet.to_text().unwrap()).unwrap();
+		let activity = &wire["d"]["activities"][0];
+		assert_eq!(activity["name"], "mpv");
+		assert_eq!(activity["details"], "Synthetic movie");
+		assert_eq!(activity["status_display_type"], 2);
+	}
+
+	#[test]
 	fn unverified_game_is_published_like_discord_and_confirmed_by_name() {
 		// A user-added game has no application: Discord's client sends only name, type and start.
 		let added = ActivityFields {

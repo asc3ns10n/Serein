@@ -230,6 +230,7 @@ fn preview_card(
 		};
 		let activity = model::RichActivity {
 			kind,
+			status_display_type: None,
 			name: presence.name.clone(),
 			details: presence.details.clone(),
 			state: presence.state.clone(),

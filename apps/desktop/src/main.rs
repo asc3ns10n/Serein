@@ -1653,6 +1653,7 @@ fn demo_members(
 			clients: model::ClientPlatforms::default(),
 			activities: vec![model::RichActivity {
 				kind: 0,
+				status_display_type: None,
 				name: "Stardew Valley".into(),
 				details: Some("Tending the synthetic farm".into()),
 				state: Some("Spring - Day 12".into()),
@@ -2133,7 +2134,7 @@ impl Desktop {
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-game-activity") {
 			messaging.share_game_activity = true;
-			messaging.own_game = Some("Playing osu!".into());
+			messaging.own_game = Some(game_activity::demo_activity());
 		}
 		// `--demo-steady-refresh`: the steady refresh setting starts on, for frame-cadence samples.
 		#[cfg(feature = "demo")]
@@ -3587,7 +3588,7 @@ impl Desktop {
 				.messaging
 				.share_game_activity
 				.then(game_activity::demo_activity);
-			self.messaging.own_game = activity.as_ref().map(model::RichActivity::summary);
+			self.messaging.own_game.clone_from(&activity);
 			self.messaging.running_game = self
 				.messaging
 				.share_game_activity
@@ -3689,7 +3690,7 @@ impl Desktop {
 			if self.game_activity.enabled && self.state.gateway_connected {
 				match &*connection.game_activity.borrow() {
 					Ok(game) => {
-						self.messaging.own_game = game.as_ref().map(model::RichActivity::summary);
+						self.messaging.own_game.clone_from(game);
 						own_activity = game.clone();
 						if game.is_some() && !self.game_activity.needs_attention() {
 							use discord_gateway::ActivityObservation as Observation;

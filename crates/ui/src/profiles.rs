@@ -1616,21 +1616,29 @@ fn activity_verb(activity: &model::RichActivity) -> String {
 	})
 }
 
-fn activity_summary(activity: &model::RichActivity) -> String {
+/// "Playing osu!": the activity by name, as its card and the Registered Games page show it.
+pub(crate) fn activity_summary(activity: &model::RichActivity) -> String {
 	format!("{} {}", activity_verb(activity), activity.name)
+}
+
+/// A compact status line (member list, DM and friend rows, the account panel), which shows the
+/// field the activity's `status_display_type` selects.
+pub(crate) fn status_line(activity: &model::RichActivity) -> String {
+	format!("{} {}", activity_verb(activity), activity.status_text())
 }
 
 pub(crate) fn subtitle(custom: Option<&str>, activities: &[model::RichActivity]) -> Option<String> {
 	activities
 		.first()
 		.map(|activity| {
+			// Discord's own client shows a Spotify listener's artist here.
 			if is_spotify(activity) {
 				activity
 					.state
 					.clone()
-					.unwrap_or_else(|| activity_summary(activity))
+					.unwrap_or_else(|| status_line(activity))
 			} else {
-				activity_summary(activity)
+				status_line(activity)
 			}
 		})
 		.or_else(|| custom.map(str::to_owned))
@@ -2677,6 +2685,7 @@ pub(crate) fn debug_activity_panel(state: &State) {
 	let ctx = egui::Context::default();
 	let activity = model::RichActivity {
 		kind: 0,
+		status_display_type: None,
 		name: "Synthetic current activity".into(),
 		details: None,
 		state: None,

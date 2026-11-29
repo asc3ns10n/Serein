@@ -25,6 +25,7 @@ fn main() {
 	for details in [Some("First song"), Some("Next song"), None] {
 		state.set_local_game_activity(details.map(|details| model::RichActivity {
 			kind: 0,
+			status_display_type: None,
 			name: "Synthetic game".into(),
 			details: Some(details.into()),
 			state: Some("Solo".into()),
@@ -80,11 +81,26 @@ fn main() {
 			} else {
 				String::new()
 			};
-			view.own_game = (!custom).then(|| "search".into());
+			view.own_game = (!custom).then(|| model::RichActivity {
+				kind: 0,
+				status_display_type: None,
+				name: "search".into(),
+				details: None,
+				state: None,
+				image: None,
+				small_image: None,
+				ends_at: None,
+				started_at: None,
+			});
 			view.share_game_activity = true;
 			let painted = render(&ctx, &mut view, &mut state);
+			let expected = if custom {
+				"search".to_owned()
+			} else {
+				format!("{} search", language.text("profiles-activity-verb-playing"))
+			};
 			assert!(
-				painted.lines().any(|line| line == "search"),
+				painted.lines().any(|line| line == expected),
 				"literal user content: {painted}"
 			);
 		}

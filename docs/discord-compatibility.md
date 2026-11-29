@@ -1951,6 +1951,9 @@ name/application ID, activity type, details/state, timestamps and registered lar
 The newest active game's update wins, with fallback to another connected game when it clears.
 Other RPC commands return correlated errors without disconnecting games that subscribe to join
 events. Join/spectate actions, secrets, buttons, party actions and game-provided URLs are omitted.
+The documented optional `status_display_type` selector is forwarded from local RPC to the Gateway.
+Display and validation are described under "Activity status display type" below.
+
 Legacy omitted clears and callback subscriptions are verified against Discord's original
 [SDK serializer](https://github.com/discord/discord-rpc/blob/master/src/serialization.cpp) and
 [SDK runtime](https://github.com/discord/discord-rpc/blob/master/src/discord_rpc.cpp).
@@ -2053,6 +2056,29 @@ Input is limited to 512 characters/2048 bytes, with invite codes limited to 100 
 characters. Dialog state clears across account generations. Discovery opens Discord's
 public server directory in the browser; native Discovery is not implemented.
 
+### Activity status display type (November 29, 2026)
+
+The [documented `status_display_type`](https://docs.discord.com/developers/events/gateway-events#activity-object-status-display-types)
+selects the name (0), state (1) or details (2) for "the user's status text in the member list".
+Discord documents no other surface, missing-field fallback or validation. On November 29, 2026
+a contributor sent synthetic activities to the official desktop client over local RPC, viewed
+them from a second account of their own and recorded:
+
+- The member list, DM list, Friends rows and the account's own panel show the selected field,
+  or the application name when that field is absent. Serein's compact lines and account panel
+  do the same.
+- Profile cards and the full profile ignore the field. Serein keeps the application name on
+  activity cards, collapsed activity rows, copied activity text and Registered Games.
+- A Spotify listener's compact line shows the artist; Serein's Spotify rule applies whatever
+  the selector says.
+- The official client rejects any other value with RPC error 4000, as Serein's local RPC
+  endpoint does. Received presences read other values as unset instead of dropping the presence.
+
+Known differences remain. The official client shows an activity icon instead of a verb and a
+"+N" count in compact lines, titles Listening and Watching cards "Listening to" or "Watching"
+plus the application, above the details, and stacks extra activity cards in the profile popout.
+Its Registered Games page shows no current game for an activity reported only over RPC. Whether
+Serein orders a game and Spotify as the official client does is unverified.
 
 ### Account activity sharing and server observations (September 11, 2026)
 

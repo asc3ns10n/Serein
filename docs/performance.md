@@ -2145,3 +2145,39 @@ no hardware decoder is installed. Real calls and streams were not run: the strea
 come from the synthetic source only, and stream and camera pictures are still copied on
 every platform. Package size was not measured. `video::gst::tests::native_mov_decodes_audio_video_and_seeks` fails
 on the Asahi machine ("no frame after seek") with and without this change.
+
+## Rich Presence status display type - November 29, 2026
+
+Baseline `6d1fa13f` (main) and `fix/rich-presence-status-display` (the commit adding this entry).
+AMD Ryzen 7 9700X (16 threads), 60 GiB RAM, CachyOS with KDE Plasma on Wayland, locked
+dependencies built with Arch's Rust 1.100.0 because the pinned 1.99.1 toolchain is not installed
+on this machine. The change adds a one-byte field to `RichActivity`, a lenient presence field
+visitor and a second status-line formatter; no dependency, cache or per-frame work.
+
+Packages: `cargo xtask package --format dir` for each revision in a clean worktree (the shipped
+fat-LTO release profile). Installed size is the apparent size of `dist/` (481 files each, holding
+the executable twice); compressed size is a normalized tar of `dist/` through `zstd -19`.
+
+| Metric | Baseline | After | Delta |
+| --- | ---: | ---: | ---: |
+| Release `dist/serein` (bytes) | 107,202,008 | 107,211,096 | +9,088 (+0.008%) |
+| Installed `dist/` (bytes) | 223,506,299 | 223,524,475 | +18,176 (+0.008%) |
+| `dist/` tar + `zstd -19` (bytes) | 117,441,102 | 117,447,478 | +6,376 (+0.005%) |
+
+Idle samples of the native `--demo --demo-game-activity` app, which shows the local game in the
+account panel: matching debug demo builds without debug info (`CARGO_PROFILE_DEV_DEBUG=0`), because
+release packages exclude the `demo` feature. 25 s warmup, then 1 s samples (30 in runs 1 and 2, 10
+in run 3), alternating builds. CPU is process user plus system time over wall time; memory is
+VmRSS (settled: median of the last 10 samples) and VmHWM (peak).
+
+| Run | Baseline CPU / settled / peak | After CPU / settled / peak |
+| --- | ---: | ---: |
+| 1 | 0.00% / 261.6 / 275.0 MiB | 0.93% / 292.4 / 303.5 MiB |
+| 2 | 0.00% / 254.6 / 268.5 MiB | 0.03% / 283.4 / 303.7 MiB |
+| 3 | 1.90% / 251.3 / 267.8 MiB | 0.00% / 243.8 / 268.5 MiB |
+
+The ranges overlap and run 3 reverses runs 1 and 2. The desktop was under memory pressure (the
+after process in run 3 had its private pages swapped out by the end) and the process loads both
+NVIDIA and AMD Vulkan drivers plus the Khronos validation layer, so these differences are noise,
+neither a regression nor an improvement. Frame latency and startup time were not instrumented and
+are not claimed.

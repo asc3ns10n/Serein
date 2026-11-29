@@ -41,6 +41,7 @@ pub(super) async fn run<A: Applications>(
 					RichPresenceKind::Watching => 3,
 					RichPresenceKind::Competing => 5,
 				},
+				status_display_type: None,
 				details: request.details.clone(),
 				state: request.state.clone(),
 				timestamps,

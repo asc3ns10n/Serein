@@ -83,6 +83,53 @@ impl<'de, const N: usize> Deserialize<'de> for Text<N> {
 	}
 }
 
+/// Discord accepts only 0, 1 and 2. Any other value reads as unset, so one odd field cannot
+/// discard the presence (or, in READY, every friend's presence).
+#[derive(Default)]
+struct DisplayType(Option<model::StatusDisplayType>);
+impl<'de> Deserialize<'de> for DisplayType {
+	fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+		struct Lenient;
+		impl<'de> Visitor<'de> for Lenient {
+			type Value = DisplayType;
+			fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+				f.write_str("a status display type")
+			}
+			fn visit_u64<E: serde::de::Error>(self, value: u64) -> Result<Self::Value, E> {
+				Ok(DisplayType(
+					u8::try_from(value)
+						.ok()
+						.and_then(|value| value.try_into().ok()),
+				))
+			}
+			fn visit_i64<E: serde::de::Error>(self, _: i64) -> Result<Self::Value, E> {
+				Ok(DisplayType(None))
+			}
+			fn visit_f64<E: serde::de::Error>(self, _: f64) -> Result<Self::Value, E> {
+				Ok(DisplayType(None))
+			}
+			fn visit_bool<E: serde::de::Error>(self, _: bool) -> Result<Self::Value, E> {
+				Ok(DisplayType(None))
+			}
+			fn visit_str<E: serde::de::Error>(self, _: &str) -> Result<Self::Value, E> {
+				Ok(DisplayType(None))
+			}
+			fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+				Ok(DisplayType(None))
+			}
+			fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+				serde::de::IgnoredAny.visit_seq(seq)?;
+				Ok(DisplayType(None))
+			}
+			fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+				serde::de::IgnoredAny.visit_map(map)?;
+				Ok(DisplayType(None))
+			}
+		}
+		d.deserialize_any(Lenient)
+	}
+}
+
 #[derive(Deserialize)]
 struct Activity {
 	#[serde(rename = "type")]
@@ -91,6 +138,8 @@ struct Activity {
 	name: Option<Text<4096>>,
 	#[serde(default)]
 	details: Option<Text<4096>>,
+	#[serde(default)]
+	status_display_type: DisplayType,
 	#[serde(default)]
 	state: Option<Text<4096>>,
 	#[serde(default)]
@@ -177,6 +226,7 @@ impl Activity {
 		let (image, small_image) = self.images();
 		Some(RichActivity {
 			kind: self.kind,
+			status_display_type: self.status_display_type.0,
 			name: self.name.as_ref().and_then(normalize)?,
 			details: self.details.as_ref().and_then(normalize),
 			state: self.state.as_ref().and_then(normalize),
@@ -604,6 +654,43 @@ mod tests {
 	}
 
 	#[test]
+	fn activity_status_text_uses_the_requested_field_or_falls_back_to_the_name() {
+		// The second payload holds values Discord rejects; they read as unset instead of
+		// discarding the presence.
+		for (wire, expected) in [
+			(
+				r#"[
+					{"type":3,"name":"mpv","details":"Synthetic movie","status_display_type":2},
+					{"type":3,"name":"mpv","state":"Episode 2","status_display_type":1},
+					{"type":3,"name":"mpv","status_display_type":2},
+					{"type":3,"name":"mpv","details":"Synthetic movie","status_display_type":99}
+				]"#,
+				["Synthetic movie", "Episode 2", "mpv", "mpv"],
+			),
+			(
+				r#"[
+					{"type":3,"name":"mpv","details":"Synthetic movie","status_display_type":256},
+					{"type":3,"name":"mpv","details":"Synthetic movie","status_display_type":-1},
+					{"type":3,"name":"mpv","details":"Synthetic movie","status_display_type":"2"},
+					{"type":3,"name":"mpv","details":"Synthetic movie","status_display_type":{"x":[2]}}
+				]"#,
+				["mpv"; 4],
+			),
+		] {
+			let Patch::Value(activities) = update(wire).unwrap().activities else {
+				panic!("expected activities");
+			};
+			assert_eq!(
+				activities
+					.iter()
+					.map(RichActivity::status_text)
+					.collect::<Vec<_>>(),
+				expected
+			);
+		}
+	}
+
+	#[test]
 	fn rich_activities_share_snapshot_normalization_types_and_patch_semantics() {
 		assert_eq!(
 			decode(br#"{"user":{"id":"2"}}"#).unwrap().activities,
@@ -611,13 +698,7 @@ mod tests {
 		);
 		assert_eq!(update("null").unwrap().activities, Patch::Null);
 		assert_eq!(update("[]").unwrap().activities, Patch::Value(vec![]));
-		for (kind, summary) in [
-			(0, "Playing Synthetic"),
-			(1, "Streaming Synthetic"),
-			(2, "Listening to Synthetic"),
-			(3, "Watching Synthetic"),
-			(5, "Competing in Synthetic"),
-		] {
+		for kind in [0, 1, 2, 3, 5] {
 			let wire = format!(
 				r#"[{{"type":{kind},"name":" \nSynthetic\t ","details":" Level\n 2 ","state":" \u0000 "}},{{"type":4,"state":"Custom"}}]"#
 			);
@@ -628,6 +709,7 @@ mod tests {
 				activities,
 				vec![RichActivity {
 					kind,
+					status_display_type: None,
 					name: "Synthetic".into(),
 					details: Some("Level 2".into()),
 					state: None,
@@ -638,7 +720,6 @@ mod tests {
 				}]
 			);
 			assert!(activities[0].valid());
-			assert_eq!(activities[0].summary(), summary);
 			let snapshot: crate::MemberItem = crate::decode(format!(r#"{{"member":{{"user":{{"id":"2","username":"Synthetic"}},"presence":{{"status":"online","activities":{wire}}}}}}}"#).as_bytes()).unwrap();
 			let member = snapshot.into_model().unwrap();
 			assert_eq!(member.activities, activities);

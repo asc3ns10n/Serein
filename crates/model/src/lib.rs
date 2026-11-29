@@ -768,10 +768,40 @@ fn valid_activity_proxy_path(path: &str) -> bool {
 	!matches!(dots, Some(1 | 2))
 }
 
+/// The field Discord displays in the compact activity status.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(try_from = "u8", into = "u8")]
+#[repr(u8)]
+pub enum StatusDisplayType {
+	Name = 0,
+	State = 1,
+	Details = 2,
+}
+
+impl TryFrom<u8> for StatusDisplayType {
+	type Error = &'static str;
+
+	fn try_from(value: u8) -> Result<Self, Self::Error> {
+		match value {
+			0 => Ok(Self::Name),
+			1 => Ok(Self::State),
+			2 => Ok(Self::Details),
+			_ => Err("invalid activity status display type"),
+		}
+	}
+}
+
+impl From<StatusDisplayType> for u8 {
+	fn from(value: StatusDisplayType) -> Self {
+		value as Self
+	}
+}
+
 /// Bounded activity metadata. Secrets and actions are never retained.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RichActivity {
 	pub kind: u8,
+	pub status_display_type: Option<StatusDisplayType>,
 	pub name: String,
 	pub details: Option<String>,
 	pub state: Option<String>,
@@ -808,16 +838,16 @@ impl RichActivity {
 				.as_ref()
 				.map_or(0, ActivityImage::heap_bytes)
 	}
-	pub fn summary(&self) -> String {
-		let verb = match self.kind {
-			0 => "Playing",
-			1 => "Streaming",
-			2 => "Listening to",
-			3 => "Watching",
-			5 => "Competing in",
-			_ => return self.name.clone(),
-		};
-		format!("{verb} {}", self.name)
+	/// The text of compact status lines (member list, DM and friend rows, the account panel):
+	/// the field `status_display_type` selects, or the name when that field is absent. Cards
+	/// and other places that identify the activity keep using the name.
+	pub fn status_text(&self) -> &str {
+		match self.status_display_type {
+			Some(StatusDisplayType::State) => self.state.as_deref(),
+			Some(StatusDisplayType::Details) => self.details.as_deref(),
+			Some(StatusDisplayType::Name) | None => None,
+		}
+		.unwrap_or(&self.name)
 	}
 }
 
@@ -1015,6 +1045,7 @@ mod presence_tests {
 	fn rich_presence_validates_retained_fields_and_accounts_for_allocations() {
 		let activity = RichActivity {
 			kind: 0,
+			status_display_type: None,
 			name: "Synthetic".into(),
 			details: Some("Level 2".into()),
 			state: Some("In a party".into()),

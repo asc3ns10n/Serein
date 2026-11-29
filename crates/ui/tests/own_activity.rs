@@ -14,7 +14,18 @@ fn own_activity_panel_and_setting_render_and_clear() {
 			let mut state = test_support::demo_state();
 			let mut view = MessagingUi::default();
 			view.language = ui::i18n::Language::English;
-			view.own_game = Some("Playing osu!".into());
+			// The account panel shows the selected details; Registered Games names the game.
+			view.own_game = Some(model::RichActivity {
+				kind: 0,
+				status_display_type: Some(model::StatusDisplayType::Details),
+				name: "osu!".into(),
+				details: Some("Map 3".into()),
+				state: None,
+				image: None,
+				small_image: None,
+				ends_at: None,
+				started_at: None,
+			});
 			for settings in [false, true] {
 				if settings {
 					view.preview_settings("activity");
@@ -46,9 +57,12 @@ fn own_activity_panel_and_setting_render_and_clear() {
 							.join("\n");
 						output.drop_without_applying_deltas();
 						if frame == 2 {
-							assert_eq!(text.contains("Playing osu!"), enabled, "{text}");
 							if settings {
+								assert_eq!(text.contains("Playing osu!"), enabled, "{text}");
 								assert!(text.contains("Share game activity"), "{text}");
+							} else {
+								assert_eq!(text.contains("Playing Map 3"), enabled, "{text}");
+								assert!(!text.contains("Playing osu!"), "{text}");
 							}
 						}
 					}

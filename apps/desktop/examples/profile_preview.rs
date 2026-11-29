@@ -399,6 +399,7 @@ fn prime_activities(state: &mut client_core::State, proxy_artwork: bool) {
 	let activity =
 		|kind, name: &str, details: Option<&str>, state: Option<&str>| model::RichActivity {
 			kind,
+			status_display_type: None,
 			name: name.into(),
 			details: details.map(Into::into),
 			state: state.map(Into::into),
@@ -417,6 +418,8 @@ fn prime_activities(state: &mut client_core::State, proxy_artwork: bool) {
 		activity(2, "Spotify", Some("Quiet Harbor"), Some("The Offline Band")),
 		activity(3, "Harbor Stories", None, None),
 	];
+	// Compact status lines show the details this activity selects; its card keeps the name.
+	activities[0].status_display_type = Some(model::StatusDisplayType::Details);
 	if proxy_artwork {
 		let wire = serde_json::json!({"user_id":"2","status":"online","activities":[{
 			"type":2,"name":"Synthetic music","details":"An encoded album cover",

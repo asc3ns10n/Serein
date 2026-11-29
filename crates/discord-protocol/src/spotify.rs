@@ -65,6 +65,7 @@ impl Activity {
 	pub fn display(&self) -> RichActivity {
 		RichActivity {
 			kind: 2,
+			status_display_type: None,
 			name: "Spotify".into(),
 			details: Some(self.details.clone()),
 			state: Some(self.state.clone()),
